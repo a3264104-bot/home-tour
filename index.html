@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>סיור בבית</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="description" content="סיור תלת-ממדי">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbf7ef;--ink:#23302c;--soft:#5d6a64;--leaf:#33594d;--clay:#b0532f;--line:#ddd3c1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#cfd9d6;color:var(--ink);font:16px/1.45 Rubik,Arial,sans-serif;overflow:hidden;color-scheme:light;-webkit-user-select:none;user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas#view.drag{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+[hidden]{display:none!important}
+.bar{position:fixed;display:flex;gap:8px;z-index:3}
+#top{top:max(12px,env(safe-area-inset-top));inset-inline:12px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+#here{background:var(--paper);border-radius:10px;padding:0 16px;display:flex;align-items:center;gap:10px;font-weight:500;min-height:46px}
+#here svg{flex:none}
+#tools{display:flex;gap:6px;background:var(--paper);border-radius:10px;padding:3px}
+#tools button{padding:0 14px;border-radius:8px;font-weight:500;white-space:nowrap}
+#tools button[aria-pressed=true]{background:var(--leaf);color:#fff}
+#rooms{position:fixed;z-index:4;top:calc(max(12px,env(safe-area-inset-top)) + 54px);inset-inline-start:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:var(--paper);border-radius:12px;padding:8px 8px 12px}
+#rooms h2{font-size:15px;margin:12px 10px 2px;color:var(--soft);font-weight:500}
+#rooms button{display:block;width:100%;text-align:start;padding:0 10px;border-radius:8px;font-size:17px}
+#rooms button:hover{background:#efe7d8}
+#rooms button[aria-current=true]{background:var(--leaf);color:#fff}
+#map{position:fixed;z-index:3;inset-block-end:max(12px,env(safe-area-inset-bottom));inset-inline-end:12px;width:150px;background:var(--paper);border-radius:12px;padding:6px;line-height:0;cursor:pointer}
+#map canvas{width:100%;height:auto}
+#stick{position:fixed;z-index:3;inset-block-end:max(24px,env(safe-area-inset-bottom));inset-inline-start:22px;width:116px;height:116px;border-radius:50%;background:rgb(251 247 239/.55);border:2px solid rgb(251 247 239/.9);touch-action:none}
+#stick i{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:var(--leaf)}
+#hint{position:fixed;z-index:3;inset-block-end:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;max-width:min(440px,calc(100% - 340px));text-align:center;font-size:15px}
+#hint button{color:#fff;text-decoration:underline;padding:0 8px}
+#floors{position:fixed;z-index:3;inset-block-end:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;background:var(--paper);border-radius:10px;padding:3px}
+#floors button{padding:0 16px;border-radius:8px;white-space:nowrap;font-weight:500}
+#floors button[aria-pressed=true]{background:var(--leaf);color:#fff}
+#zip{position:fixed;z-index:3;inset-block-end:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--paper);border-radius:10px;padding:0 20px;min-height:48px;font-weight:500;white-space:nowrap}
+body.zip #hint{margin-bottom:64px}
+#fade{position:fixed;inset:0;background:#16201d;opacity:0;pointer-events:none;transition:opacity .22s;z-index:2}
+#fade.on{opacity:1}
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;background:#cfd9d6}
+#start.ready{background:none}
+#card{background:var(--paper);width:min(460px,100%);margin:clamp(0px,4vw,48px);border-radius:16px;padding:26px 28px 24px}
+h1{font-size:clamp(34px,6vw,46px);line-height:1.05;margin:0 0 10px;font-weight:700}
+#card p{margin:0 0 14px;color:var(--soft)}
+#card ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:6px}
+#go{background:var(--clay);color:#fff;border-radius:10px;font-weight:700;font-size:19px;padding:0 30px;min-height:54px;width:100%}
+#go:disabled{background:#cfc4b2;color:var(--ink);cursor:default}
+#prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:14px}
+#prog i{display:block;height:100%;width:0;background:var(--leaf)}
+@media(max-width:700px){#zip{inset-block-end:calc(max(24px,env(safe-area-inset-bottom)) + 156px)}body.zip #hint{margin-bottom:0}#start{align-items:flex-end}#card{margin:0;border-radius:18px 18px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}#top{flex-wrap:wrap}#tools button{padding:0 10px;font-size:15px}#here{font-size:15px;padding:0 12px}#map{width:112px}#hint{max-width:calc(100% - 24px);inset-block-end:auto;top:calc(max(12px,env(safe-area-inset-top)) + 112px)}#rooms{top:calc(max(12px,env(safe-area-inset-top)) + 106px);max-height:calc(100% - 130px)}}
+@media(max-height:480px){#card{padding:16px 20px}#card ul{display:none}#map{width:96px}}
+@media(prefers-reduced-motion:reduce){#fade{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="תצוגה תלת-ממדית של הבית. גוררים כדי להסתכל, לוחצים על הרצפה כדי ללכת."></canvas>
+<div id="fade"></div>
+<div class="bar" id="top" hidden>
+  <button id="here" aria-expanded="false" aria-controls="rooms"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="#23302c" stroke-width="2"/></svg><span id="name">חדרים</span></button>
+  <div id="tools"><button id="tour" aria-pressed="false">סיור מודרך</button><button id="night" aria-pressed="false">ערב</button><button id="above" aria-pressed="false">מבט מלמעלה</button></div>
+</div>
+<nav id="rooms" hidden aria-label="חדרים"></nav>
+<div id="map" hidden><canvas width="300" height="440" role="img" aria-label="מפה קטנה עם המקום שלך"></canvas></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="floors" hidden><button data-f="0" aria-pressed="true">קומת קרקע</button><button data-f="1" aria-pressed="false">עליית גג</button><button data-f="2" aria-pressed="false">עם הגג</button></div>
+<button id="zip" hidden>לפתוח את היריעות</button>
+<div id="hint" hidden></div>
+<section id="start"><div id="card">
+  <h1>סיור בבית</h1>
+  <p>הבית, הצימר והחצר לפי תוכנית ב, בקנה מידה אמיתי.</p>
+  <ul><li>לחיצה על הרצפה: הולכים לשם</li><li>גרירה: מסתכלים מסביב</li><li id="keys">מקשי החצים: הליכה, Shift: מהר יותר</li></ul>
+  <div id="prog" role="progressbar" aria-label="טעינה" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <button id="go" disabled>טוען את הבית</button>
+</div></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
